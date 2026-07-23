@@ -1,8 +1,4 @@
-import {
-  MARK_MAIN_PATH,
-  MARK_SWOOSH_PATH,
-  MARK_VIEWBOX,
-} from "@/lib/brand";
+import { MARK_MAIN_PATH, MARK_VIEWBOX } from "@/lib/brand";
 
 /**
  * The MOLVRA mark + wordmark, inline so it inherits currentColor.
@@ -25,7 +21,6 @@ export default function MolvraLogo({
         aria-label="MOLVRA"
       >
         <path d={MARK_MAIN_PATH} fill="currentColor" />
-        <path d={MARK_SWOOSH_PATH} fill="currentColor" />
       </svg>
       {withWordmark ? (
         <span className="font-display text-[0.82em] uppercase tracking-[0.34em]">

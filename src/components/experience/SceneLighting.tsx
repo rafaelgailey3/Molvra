@@ -64,8 +64,20 @@ export default function SceneLighting() {
     if (bounceRef.current)
       bounceRef.current.intensity = (FULL.bounce + under * 0.5) * keyReveal;
     const stagingOpacity = 1 - under;
-    if (groundMatRef.current) groundMatRef.current.opacity = stagingOpacity;
-    if (stagingRef.current) stagingRef.current.visible = stagingOpacity > 0.03;
+    if (stagingRef.current) {
+      stagingRef.current.visible = stagingOpacity > 0.03;
+      // fade every staged material (pedestal, ring, pitch) together
+      stagingRef.current.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mat = mesh.material as THREE.Material & { opacity: number };
+        if (!mat || Array.isArray(mat)) return;
+        if (mat.userData.baseOpacity === undefined) {
+          mat.userData.baseOpacity = mat.opacity;
+        }
+        mat.opacity = mat.userData.baseOpacity * stagingOpacity;
+      });
+    }
   });
 
   return (
@@ -176,19 +188,47 @@ export default function SceneLighting() {
 
       <group ref={stagingRef}>
         <ContactShadows
-          position={[0.1, -0.205, 0]}
+          position={[0.1, -0.2, 0]}
           opacity={0.72}
-          scale={7}
+          scale={6}
           blur={2.6}
-          far={2.2}
+          far={1.8}
           resolution={quality === "high" ? 512 : 256}
           color="#000000"
           frames={Infinity}
         />
 
+        {/* premium product pedestal: low graphite disc + base + moss ring */}
+        <mesh position={[0.1, -0.255, 0]} receiveShadow>
+          <cylinderGeometry args={[2.02, 2.06, 0.1, 72]} />
+          <meshPhysicalMaterial
+            color="#0e0f10"
+            roughness={0.42}
+            metalness={0.35}
+            clearcoat={0.5}
+            clearcoatRoughness={0.35}
+            envMapIntensity={0.5}
+            transparent
+          />
+        </mesh>
+        <mesh position={[0.1, -0.315, 0]} receiveShadow>
+          <cylinderGeometry args={[2.32, 2.36, 0.035, 72]} />
+          <meshPhysicalMaterial
+            color="#0a0b0c"
+            roughness={0.6}
+            metalness={0.2}
+            transparent
+          />
+        </mesh>
+        {/* hairline accent ring set into the pedestal top edge */}
+        <mesh position={[0.1, -0.207, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[2.02, 0.006, 8, 96]} />
+          <meshBasicMaterial color="#5D7F4C" transparent opacity={0.55} />
+        </mesh>
+
         {/* the pitch: dark grass, mowing bands, faint markings, vignette */}
         <mesh
-          position={[0.1, -0.24, 0]}
+          position={[0.1, -0.335, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           receiveShadow
         >
@@ -196,7 +236,7 @@ export default function SceneLighting() {
           <meshStandardMaterial
             ref={groundMatRef}
             map={pitch}
-            color="#c8ccc6"
+            color="#d2d6d0"
             roughness={0.96}
             metalness={0}
             transparent

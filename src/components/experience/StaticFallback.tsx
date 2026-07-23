@@ -5,7 +5,7 @@ import {
   componentsInCategory,
   type ComponentCategory,
 } from "@/data/materials";
-import { MARK_MAIN_PATH, MARK_SWOOSH_PATH } from "@/lib/brand";
+import { MARK_MAIN_PATH } from "@/lib/brand";
 import MolvraLogo from "./MolvraLogo";
 
 /**
@@ -65,7 +65,6 @@ function CleatIllustration() {
       {/* MOLVRA mark on the lateral wall */}
       <g transform="translate(300 130) scale(0.28)">
         <path d={MARK_MAIN_PATH} fill="#F2F1EC" />
-        <path d={MARK_SWOOSH_PATH} fill="#F2F1EC" />
       </g>
       {/* Fit-zone hint inside the heel */}
       <path

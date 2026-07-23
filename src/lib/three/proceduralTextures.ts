@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MARK_MAIN_PATH, MARK_SWOOSH_PATH } from "@/lib/brand";
+import { MARK_MAIN_PATH } from "@/lib/brand";
 
 /**
  * Small, cached canvas textures used as bump / roughness / detail maps.
@@ -217,7 +217,6 @@ function drawMark(
   }
   ctx.fillStyle = color;
   ctx.fill(new Path2D(MARK_MAIN_PATH));
-  ctx.fill(new Path2D(MARK_SWOOSH_PATH));
   ctx.restore();
 }
 
