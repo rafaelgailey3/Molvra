@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "molvra-dev",
+      "cwd": "/Users/rafaelcantoli/Downloads/ESS/molvra",
+      "runtimeExecutable": "/private/tmp/claude-501/-Users-rafaelcantoli-Downloads-ESS/439aae02-f0ff-48c4-8ebf-f82ad11c7d09/scratchpad/toolchain/node-v22.14.0-darwin-arm64/bin/npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "env": {
+        "PATH": "/private/tmp/claude-501/-Users-rafaelcantoli-Downloads-ESS/439aae02-f0ff-48c4-8ebf-f82ad11c7d09/scratchpad/toolchain/node-v22.14.0-darwin-arm64/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  ]
+}

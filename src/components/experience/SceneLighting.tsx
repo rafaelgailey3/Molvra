@@ -1,0 +1,197 @@
+"use client";
+
+import { useRef } from "react";
+import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { SCROLL_STAGES } from "@/data/scrollStages";
+import { useExperienceStore } from "@/store/experienceStore";
+
+/**
+ * Dark-studio lighting in a neutral palette: a softly warm key, neutral
+ * fill and rim, contact shadow and a black plinth. The cinematic opening
+ * ramps the lights up from near-darkness (stage `lightReveal` ranges) so
+ * the shoe emerges rim-first, Rolex-style. No blue, no neon.
+ */
+
+const FULL = {
+  ambient: 0.22,
+  key: 55,
+  fill: 0.5,
+  rim: 26,
+  top: 0.24,
+  bounce: 0.3,
+};
+
+export default function SceneLighting() {
+  const quality = useExperienceStore((s) => s.quality);
+  const shadowSize = quality === "high" ? 1024 : 512;
+
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const keyRef = useRef<THREE.SpotLight>(null);
+  const fillRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.SpotLight>(null);
+  const topRef = useRef<THREE.DirectionalLight>(null);
+  const bounceRef = useRef<THREE.DirectionalLight>(null);
+  const stagingRef = useRef<THREE.Group>(null);
+  const plinthMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const groundMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  useFrame(({ camera }) => {
+    const s = useExperienceStore.getState();
+    const stage = SCROLL_STAGES[s.stageIndex];
+    let reveal = 1;
+    if (!s.reducedMotion && stage.effects.lightReveal) {
+      const [from, to] = stage.effects.lightReveal;
+      reveal = from + (to - from) * THREE.MathUtils.clamp(s.stageProgress, 0, 1);
+    }
+    // The rim leads the reveal (heel and logo read first), the key follows.
+    const rimReveal = Math.min(1, reveal * 1.6);
+    const keyReveal = THREE.MathUtils.clamp((reveal - 0.18) / 0.82, 0, 1);
+
+    if (ambientRef.current) ambientRef.current.intensity = FULL.ambient * keyReveal;
+    if (keyRef.current) keyRef.current.intensity = FULL.key * keyReveal;
+    if (fillRef.current) fillRef.current.intensity = FULL.fill * keyReveal;
+    if (rimRef.current) rimRef.current.intensity = FULL.rim * rimReveal;
+    if (topRef.current) topRef.current.intensity = FULL.top * keyReveal;
+
+    // Below deck level the display staging fades away so the outsole can
+    // be inspected (a real shoe on a real plinth would hide its sole);
+    // the under-light comes up to carry the white plate.
+    const under = THREE.MathUtils.clamp((-camera.position.y - 0.1) / 0.5, 0, 1);
+    if (bounceRef.current)
+      bounceRef.current.intensity = (FULL.bounce + under * 0.5) * keyReveal;
+    const stagingOpacity = 1 - under;
+    if (plinthMatRef.current) plinthMatRef.current.opacity = stagingOpacity;
+    if (groundMatRef.current) groundMatRef.current.opacity = stagingOpacity;
+    if (stagingRef.current) stagingRef.current.visible = stagingOpacity > 0.03;
+  });
+
+  return (
+    <>
+      <ambientLight ref={ambientRef} intensity={0.22} color="#efece6" />
+
+      {/* Softly warm key — controlled, never orange */}
+      <spotLight
+        ref={keyRef}
+        position={[3.2, 4.2, 2.6]}
+        angle={0.55}
+        penumbra={1}
+        intensity={55}
+        color="#f5eee2"
+        castShadow
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
+        shadow-bias={-0.0004}
+      />
+      {/* Neutral fill */}
+      <directionalLight
+        ref={fillRef}
+        position={[-3.4, 2.2, -2.4]}
+        intensity={0.5}
+        color="#e9e9e7"
+      />
+      {/* Thin neutral rim from behind-lateral — reveals the white heel first */}
+      <spotLight
+        ref={rimRef}
+        position={[-4.2, 1.4, 3.4]}
+        angle={0.5}
+        penumbra={1}
+        intensity={26}
+        color="#efede6"
+      />
+      {/* Soft top */}
+      <directionalLight
+        ref={topRef}
+        position={[0, 5, 0]}
+        intensity={0.24}
+        color="#f4f2ec"
+      />
+      {/* Low bounce so the sole view is never pitch black */}
+      <directionalLight
+        ref={bounceRef}
+        position={[0.5, -4, 1]}
+        intensity={0.3}
+        color="#dcdad2"
+      />
+
+      <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
+        <color attach="background" args={["#050505"]} />
+        <Lightformer
+          form="rect"
+          intensity={1.3}
+          color="#f2ede2"
+          position={[3, 3, 2]}
+          scale={[3, 2, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color="#efece7"
+          position={[-4, 2, -2]}
+          scale={[3, 3, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={1.0}
+          color="#eceae2"
+          position={[-3, 1, 4]}
+          scale={2}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.7}
+          color="#f5f3ec"
+          position={[0, 5, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[4, 4, 1]}
+        />
+      </Environment>
+
+      <group ref={stagingRef}>
+        <ContactShadows
+          position={[0.1, -0.205, 0]}
+          opacity={0.72}
+          scale={7}
+          blur={2.6}
+          far={2.2}
+          resolution={quality === "high" ? 512 : 256}
+          color="#000000"
+          frames={Infinity}
+        />
+
+        {/* Matte black plinth — subtle sheen only, no bright sweep */}
+        <mesh position={[0.1, -0.26, 0]} receiveShadow>
+          <cylinderGeometry args={[2.3, 2.38, 0.1, 64]} />
+          <meshPhysicalMaterial
+            ref={plinthMatRef}
+            color="#070707"
+            roughness={0.72}
+            metalness={0.03}
+            clearcoat={0.18}
+            clearcoatRoughness={0.6}
+            envMapIntensity={0.1}
+            transparent
+          />
+        </mesh>
+        <mesh
+          position={[0.1, -0.32, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+        >
+          <circleGeometry args={[9, 48]} />
+          <meshStandardMaterial
+            ref={groundMatRef}
+            color="#060606"
+            roughness={0.92}
+            metalness={0}
+            transparent
+          />
+        </mesh>
+      </group>
+    </>
+  );
+}

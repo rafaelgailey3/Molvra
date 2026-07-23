@@ -1,0 +1,28 @@
+{
+  "name": "vendor-libs",
+  "description": "Deep documentation and source-code reference for key dependencies: drei, react-three-fiber, three.js, GSAP, Playwright, Lenis, react-postprocessing, glTF-Transform",
+  "categories": ["3D Graphics", "Animation", "Testing", "React"],
+  "tags": ["three.js", "r3f", "gsap", "playwright", "animation", "scroll", "3d"],
+  "version": "1.0.0",
+  "created": "2026-07-22",
+  "content": "vendor-libs.md",
+  "context": "Use this skill when working on 3D rendering, scroll-driven effects, materials, geometry, animations, or component testing. Reference the extracted source code in .claude/skills/vendor-libs/ subdirectories for exact APIs and implementation patterns.",
+  "keywords": [
+    "drei",
+    "react-three-fiber",
+    "three.js",
+    "GSAP",
+    "ScrollTrigger",
+    "Playwright",
+    "WebGL",
+    "3D geometry",
+    "materials",
+    "loft",
+    "animation",
+    "scroll",
+    "smooth scroll",
+    "lenis",
+    "postprocessing"
+  ],
+  "relatedTo": ["Molvra experience", "3D product website", "interactive cleat visualization"]
+}
