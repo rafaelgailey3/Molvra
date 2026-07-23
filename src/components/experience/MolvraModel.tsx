@@ -7,6 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import {
   checkGlbAvailable,
   GLB_URL,
+  GLB_URL_MOBILE,
   registerMesh,
   unregisterMesh,
 } from "@/lib/three/modelRegistry";
@@ -24,9 +25,14 @@ import {
  * Model switcher: renders the production GLB from /public/models when one
  * exists, otherwise the procedural proxy. Both register their meshes with
  * the shared registry and are driven by the same controller, so swapping
- * in the final asset requires no application changes — only mesh names
- * that follow /docs/MODEL_MESH_SCHEMA.md.
+ * assets requires no application changes — only mesh names that follow
+ * /docs/MODEL_MESH_SCHEMA.md.
+ *
+ * The GLB is Draco-compressed; the decoder is self-hosted at /public/draco
+ * (no CDN dependency).
  */
+
+const DRACO_PATH = "/draco/";
 
 const STRUCTURAL = new Set([
   "Support_Cage_Medial",
@@ -51,6 +57,7 @@ const SHELL = new Set([
   "Tongue_Outer",
   "Collar_Outer",
   "Heel_Counter_Rigid",
+  "Achilles_Tab",
   "Molvra_Logo_Lateral",
   "Molvra_Logo_Medial",
   "Molvra_Wordmark_Heel",
@@ -59,21 +66,28 @@ const SHELL = new Set([
 
 const MOLDABLE = new Set(["Heel_Insert_Moldable"]);
 
-function GlbCleat() {
-  const { scene } = useGLTF(GLB_URL);
+/** Meshes that exist for staging (not selectable components). */
+const NON_COMPONENT = new Set(["FootForm_Heel"]);
+
+function GlbCleat({ url }: { url: string }) {
+  const { scene } = useGLTF(url, DRACO_PATH);
   const insoleRef = useRef<THREE.Group>(null);
+  const heelFormRef = useRef<THREE.Mesh | null>(null);
   const entriesRef = useRef(new Map<string, ControlledEntry>());
 
   const prepared = useMemo(() => {
-    const known = new Set(ALL_MESH_NAMES);
+    const known = new Set([...ALL_MESH_NAMES, ...NON_COMPONENT]);
     const root = new THREE.Group();
     root.name = "MolvraCleat";
     const insole = new THREE.Group();
     insole.name = "InsoleGroup";
     insole.position.copy(INSOLE_GROUP_BASE);
     const entries: ControlledEntry[] = [];
+    let footForm: THREE.Mesh | null = null;
+    let formMaterial: THREE.MeshPhysicalMaterial | undefined;
 
     const source = scene.clone(true);
+    source.updateMatrixWorld(true);
     const meshes: THREE.Mesh[] = [];
     source.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
@@ -86,8 +100,8 @@ function GlbCleat() {
       }
       // Unique physical material per mesh so runtime effects never bleed
       const src = Array.isArray(mesh.material)
-        ? (mesh.material[0] as THREE.MeshStandardMaterial)
-        : (mesh.material as THREE.MeshStandardMaterial);
+        ? (mesh.material[0] as THREE.MeshPhysicalMaterial)
+        : (mesh.material as THREE.MeshPhysicalMaterial);
       const mat = new THREE.MeshPhysicalMaterial();
       if (src && src.isMaterial) {
         mat.color.copy(src.color ?? new THREE.Color("#111111"));
@@ -97,25 +111,51 @@ function GlbCleat() {
         mat.roughnessMap = src.roughnessMap ?? null;
         mat.metalnessMap = src.metalnessMap ?? null;
         mat.aoMap = src.aoMap ?? null;
-        mat.emissiveMap = src.emissiveMap ?? null;
         mat.roughness = src.roughness ?? 0.6;
         mat.metalness = src.metalness ?? 0;
         mat.transparent = src.transparent ?? false;
         mat.opacity = src.opacity ?? 1;
+        // carry glTF clearcoat / transmission through (plate, studs)
+        if (typeof src.clearcoat === "number") mat.clearcoat = src.clearcoat;
+        if (typeof src.transmission === "number" && src.transmission > 0) {
+          mat.transmission = src.transmission;
+          mat.thickness = 0.05;
+        }
+        mat.ior = typeof src.ior === "number" ? src.ior : 1.45;
       }
       mat.side = THREE.DoubleSide;
       mat.emissive.set(MOLDABLE.has(mesh.name) ? "#5D7F4C" : "#B9B9B4");
       mat.emissiveIntensity = 0;
       mesh.material = mat;
 
+      // Preserve the FULL world transform (decals carry node rotations)
       const world = new THREE.Vector3();
-      mesh.getWorldPosition(world);
+      const quat = new THREE.Quaternion();
+      const scl = new THREE.Vector3();
+      mesh.matrixWorld.decompose(world, quat, scl);
+
+      if (mesh.name === "FootForm_Heel") {
+        footForm = mesh;
+        formMaterial = mat;
+        mat.transparent = true;
+        mat.opacity = 0;
+        mat.depthWrite = false;
+        mesh.visible = false;
+        root.add(mesh);
+        mesh.position.copy(world);
+        mesh.quaternion.copy(quat);
+        mesh.scale.copy(scl);
+        continue;
+      }
+
       const underInsole =
         mesh.name.startsWith("Insole_") || mesh.name.startsWith("Pressure_Pad");
       const parent = underInsole ? insole : root;
       if (underInsole) world.sub(INSOLE_GROUP_BASE);
       parent.add(mesh);
       mesh.position.copy(world);
+      mesh.quaternion.copy(quat);
+      mesh.scale.copy(scl);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
@@ -137,12 +177,13 @@ function GlbCleat() {
       });
     }
     root.add(insole);
-    return { root, insole, entries };
+    return { root, insole, entries, footForm, formMaterial };
   }, [scene]);
 
   useEffect(() => {
     const map = entriesRef.current;
     insoleRef.current = prepared.insole;
+    heelFormRef.current = prepared.footForm;
     for (const entry of prepared.entries) {
       map.set(entry.name, entry);
       registerMesh(entry.name, entry.mesh);
@@ -158,6 +199,8 @@ function GlbCleat() {
   useCleatController({
     entries: entriesRef,
     insoleGroup: insoleRef,
+    heelForm: heelFormRef,
+    formMaterial: prepared.formMaterial,
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -192,13 +235,19 @@ function GlbCleat() {
 
 export default function MolvraModel() {
   const [glbAvailable, setGlbAvailable] = useState<boolean | null>(null);
+  const [url, setUrl] = useState(GLB_URL);
 
   useEffect(() => {
     let mounted = true;
+    const isMobile =
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 767px)").matches;
+    const chosen = isMobile ? GLB_URL_MOBILE : GLB_URL;
     checkGlbAvailable().then((ok) => {
       if (!mounted) return;
+      setUrl(chosen);
       setGlbAvailable(ok);
-      if (ok) useGLTF.preload(GLB_URL);
+      if (ok) useGLTF.preload(chosen, DRACO_PATH);
     });
     return () => {
       mounted = false;
@@ -206,5 +255,5 @@ export default function MolvraModel() {
   }, []);
 
   if (glbAvailable === null) return null;
-  return glbAvailable ? <GlbCleat /> : <ProceduralCleat />;
+  return glbAvailable ? <GlbCleat url={url} /> : <ProceduralCleat />;
 }

@@ -410,6 +410,8 @@ test.describe("MOLVRA mobile", () => {
   test("15: touch controls and the label sheet work on mobile", async ({
     page,
   }) => {
+    // Mobile + software WebGL + GLB decode is the slowest path in the suite.
+    test.setTimeout(180_000);
     const errors = collectErrors(page);
     await waitForExperience(page);
 

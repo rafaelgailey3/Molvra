@@ -407,6 +407,8 @@ export const DECAL_FOLLOW: Record<string, string> = {
   Molvra_Logo_Medial: "upper",
   Molvra_Wordmark_Heel: "heel-counter",
   Molvra_Logo_Sole: "soleplate",
+  /** knit pull tab rides with the heel assembly */
+  Achilles_Tab: "heel-counter",
 };
 
 /** Lookup helpers ---------------------------------------------------- */

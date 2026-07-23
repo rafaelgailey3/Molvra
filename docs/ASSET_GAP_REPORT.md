@@ -2,72 +2,61 @@
 
 Status of the assets required for a photorealistic, production-accurate
 website, per the Realism Gate in /MOLVRA_MASTER_PROMPT.md.
-Date: 2026-07-23.
+Date: 2026-07-23 (updated after the Blender production build).
 
-## 1. 3D shoe model — classification: B
+## 1. 3D shoe model — classification: A− (in-house production GLB)
 
-**Current asset:** procedural proxy, generated at runtime from code
-(`src/lib/three/cleatResources.ts` + `src/lib/three/cleatGeometry.ts`).
-No GLB/GLTF/FBX/OBJ file exists in the repository or on this machine.
+**Current asset:** `public/models/molvra-cleat.glb` (4.6 MB, Draco) +
+`molvra-cleat-mobile.glb` (4.5 MB, decimated), **built in Blender 5.1
+from the supplied reference boards** (36-view orthographic, 24-view
+perspective, outsole, macro-texture, tongue, lace, x-ray and exploded
+sheets). Master file: `blender/molvra-cleat.blend`.
 
 | Property | Value |
 | --- | --- |
-| File | none — runtime-generated geometry |
-| Meshes | 34 separately named meshes (31 components + 3 brand decals beyond the lateral mark) |
-| Polygons | ≈ 60–120k triangles depending on quality tier |
-| Separation | Full: upper, laces, tongue, collar (3 layers), heel counter, fit zone, pads, lining, footbed (3 layers), Strobel, bond film, PEBA insert, soleplate, studs, decals |
-| UVs | Parametric per patch; adequate for procedural textures and decals, not authored |
-| Textures | Procedural canvas maps (grain, weave, knit, foam, perforation) + brand decal canvases; no authored PBR set |
-| Interior geometry | Yes (lining, pads, fit zone, footbed stack, Strobel) |
-| Logo | Exact in-app mark geometry as curved decals (lateral, medial, heel wordmark, outsole) |
-| Proportions | Cleat-like low-profile silhouette in the reference colorway; **not** dimensionally matched to the photographs |
+| File | GLB, Draco-compressed; master .blend in /blender |
+| Meshes | 35 named meshes per /docs/MODEL_MESH_SCHEMA.md (+ Achilles_Tab) |
+| Separation | Full: upper, laces, tongue (2 layers), knit collar, pull tab, white heel shell, fit zone, pads, linings, footbed (3 layers), Strobel, bond film, PEBA spine web, soleplate, studs, 4 brand decals |
+| UVs | Cube-projected per part, tuned to the emboss texture scale |
+| Textures | Generated wave-emboss + hex-crackle normal/roughness (1024), knit rib (512), weave (256) — derived from the macro reference board |
+| Colorway | Black upper/laces/tongue/collar/tab; white heel shell, plate, translucent studs; black spine web + heel/outsole branding; green fit zone |
+| Interior geometry | Yes — full construction stack for x-ray/exploded |
+| Logo | Exact traced mark as mesh decals (lateral, medial, heel + wordmark, outsole) |
+| Silhouette | Right-foot low-profile last matched to the orthographic board (not scan-accurate) |
 
-**Classification: B — usable with material and geometry refinement.**
-The proxy communicates the construction convincingly and carries the
-correct black/white/green identity, but exact 360° fidelity to the
-supplied product photographs is impossible from images alone. It is
-labeled a development proxy in code and docs, and is NOT presented as a
-photographic reconstruction.
+**Remaining gap to “A”:** the model is reference-matched, not
+scan-derived. For pixel-exact fidelity, replace with a photogrammetry
+scan or a professional sculpt using the same mesh names — the site
+hot-swaps any conforming GLB at the same path with no code changes.
 
-**To close the gap:** commission the segmented GLB described in
-`/docs/BLENDER_MODEL_BRIEF.md` following `/docs/MODEL_MESH_SCHEMA.md`,
-export with Draco/Meshopt + 2K KTX2, and drop it at
-`/public/models/molvra-cleat.glb`. The app hot-swaps it automatically —
-no code changes.
+## 2. MOLVRA logo — closed
 
-## 2. MOLVRA logo — reconstruction in place
+The mark was traced as vector curves directly from the supplied logo
+image (lambda peak with doubled swept wings + Michroma wordmark) and is
+the single source of truth in `src/lib/brand.ts`, feeding the header,
+loader, favicon, /public/brand SVGs, static fallback and the four 3D
+decals (whose curves are built from the same control points in Blender).
 
-The brief requires the exact logo asset and forbids redrawing. **The
-original vector file does not exist in this repository or anywhere on
-this machine** (searched Downloads, Documents, Desktop, and embedded
-images of both Molvra PDFs — the PDFs contain no raster or vector logo).
-The only sources were the chat-attached reference images, which cannot be
-extracted as files.
+If the founder's original .ai/.svg master ever surfaces, drop it in
+`/public/brand/` and update the two path constants in `src/lib/brand.ts`
+— but the current trace matches the supplied reference closely.
 
-Consequence: `src/lib/brand.ts` + `/public/brand/*.svg` contain a
-careful **vector reconstruction** traced against the reference imagery
-(small left peak, notched V, tall summit, long tail, echoing lower
-swoosh, Michroma-set wordmark, green lowercase tagline). Every usage
-(header, loader, 3D decals, favicon, static fallback) derives from that
-single source.
+## 3. Reference photography — supplied as boards
 
-**To close the gap:** place the official artwork at
-`/public/brand/molvra-logo.svg` (+ white variant + mark) and update the
-two path constants in `src/lib/brand.ts`. Nothing else changes.
-
-## 3. Reference photography — not in repo
-
-`public/references/` did not exist. The product photographs (lateral
-hero, side + outsole, heel + top-down, logo lockup) were supplied as
-conversation attachments only. Drop them into `public/references/` so
-future work can compare against them directly.
+The reference boards (orthographic, perspective, outsole, macro, tongue,
+lace, x-ray, exploded) were supplied as conversation attachments and
+drove the Blender build. They are not stored in the repo; drop copies
+into `public/references/` if future sessions need to re-compare.
 
 ## 4. Fonts — closed
 
-Michroma and Inter load through `next/font/google`; no gap.
+Michroma and Inter load through `next/font/google`; the Blender build
+uses the same Michroma TTF (OFL) for the heel/outsole wordmark meshes
+(`blender/Michroma.ttf`).
 
-## 5. Production textures — open
+## 5. Production textures — closed for current scope
 
-Authored 2K PBR maps (base color, normal, roughness, AO) for upper
-grain, knit, plate and studs will ship inside the production GLB; the
-procedural canvas maps stand in until then.
+The signature wave-emboss + hex-crackle surface ships as generated
+normal/roughness maps inside the GLB, matched to the macro board. A
+future 2K KTX2 authored set can replace them inside the .blend and
+re-export without touching the site.

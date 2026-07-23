@@ -46,3 +46,6 @@ playwright-report/
 
 # Vendored reference sources (not part of the app)
 .claude/skills/vendor-libs/
+
+# Blender backup saves
+*.blend1

@@ -39,6 +39,8 @@ export function clearMeshRegistry(): void {
 
 /** URL the production model must live at. */
 export const GLB_URL = "/models/molvra-cleat.glb";
+/** Decimated variant served to small screens. */
+export const GLB_URL_MOBILE = "/models/molvra-cleat-mobile.glb";
 
 let glbAvailability: Promise<boolean> | null = null;
 

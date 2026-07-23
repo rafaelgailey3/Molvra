@@ -163,7 +163,7 @@ export default function MolvraCanvas({ active }: { active: boolean }) {
           flipflops={2}
         >
           <Suspense fallback={null}>
-            <fog attach="fog" args={["#050505", 10, 22]} />
+            <fog attach="fog" args={["#050604", 7.5, 17]} />
             <SceneLighting />
             <MolvraModel />
             <ForceLines />

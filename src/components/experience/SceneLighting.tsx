@@ -1,17 +1,19 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { SCROLL_STAGES } from "@/data/scrollStages";
 import { useExperienceStore } from "@/store/experienceStore";
+import { pitchTexture } from "@/lib/three/pitchTexture";
 
 /**
- * Dark-studio lighting in a neutral palette: a softly warm key, neutral
- * fill and rim, contact shadow and a black plinth. The cinematic opening
- * ramps the lights up from near-darkness (stage `lightReveal` ranges) so
- * the shoe emerges rim-first, Rolex-style. No blue, no neon.
+ * Premium lit-pitch staging: a softly warm key, neutral fill and rim over
+ * a dark soccer field — restrained mowing bands and faint markings that
+ * melt into darkness, with a distant floodlight glow on the horizon. The
+ * cinematic opening ramps the lights up from near-darkness (stage
+ * `lightReveal` ranges) so the shoe emerges rim-first. No neon, no clutter.
  */
 
 const FULL = {
@@ -34,8 +36,8 @@ export default function SceneLighting() {
   const topRef = useRef<THREE.DirectionalLight>(null);
   const bounceRef = useRef<THREE.DirectionalLight>(null);
   const stagingRef = useRef<THREE.Group>(null);
-  const plinthMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const groundMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const pitch = useMemo(() => pitchTexture(), []);
 
   useFrame(({ camera }) => {
     const s = useExperienceStore.getState();
@@ -62,7 +64,6 @@ export default function SceneLighting() {
     if (bounceRef.current)
       bounceRef.current.intensity = (FULL.bounce + under * 0.5) * keyReveal;
     const stagingOpacity = 1 - under;
-    if (plinthMatRef.current) plinthMatRef.current.opacity = stagingOpacity;
     if (groundMatRef.current) groundMatRef.current.opacity = stagingOpacity;
     if (stagingRef.current) stagingRef.current.visible = stagingOpacity > 0.03;
   });
@@ -151,6 +152,28 @@ export default function SceneLighting() {
         />
       </Environment>
 
+      {/* distant floodlight glow, low on the horizon behind the shoe */}
+      <mesh position={[-7, 1.2, -6]} rotation={[0, Math.PI / 4, 0]}>
+        <planeGeometry args={[7, 2.6]} />
+        <meshBasicMaterial
+          color="#22281f"
+          transparent
+          opacity={0.5}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[6.5, 1.5, -7]} rotation={[0, -Math.PI / 5, 0]}>
+        <planeGeometry args={[6, 2.2]} />
+        <meshBasicMaterial
+          color="#1d211c"
+          transparent
+          opacity={0.45}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
       <group ref={stagingRef}>
         <ContactShadows
           position={[0.1, -0.205, 0]}
@@ -163,30 +186,18 @@ export default function SceneLighting() {
           frames={Infinity}
         />
 
-        {/* Matte black plinth — subtle sheen only, no bright sweep */}
-        <mesh position={[0.1, -0.26, 0]} receiveShadow>
-          <cylinderGeometry args={[2.3, 2.38, 0.1, 64]} />
-          <meshPhysicalMaterial
-            ref={plinthMatRef}
-            color="#070707"
-            roughness={0.72}
-            metalness={0.03}
-            clearcoat={0.18}
-            clearcoatRoughness={0.6}
-            envMapIntensity={0.1}
-            transparent
-          />
-        </mesh>
+        {/* the pitch: dark grass, mowing bands, faint markings, vignette */}
         <mesh
-          position={[0.1, -0.32, 0]}
+          position={[0.1, -0.24, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           receiveShadow
         >
           <circleGeometry args={[9, 48]} />
           <meshStandardMaterial
             ref={groundMatRef}
-            color="#060606"
-            roughness={0.92}
+            map={pitch}
+            color="#c8ccc6"
+            roughness={0.96}
             metalness={0}
             transparent
           />
