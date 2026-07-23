@@ -331,7 +331,7 @@ export const MATERIAL_COMPONENTS: MaterialComponent[] = [
     cameraTarget: [0.1, -0.03, 0],
     cameraPosition: [0.6, -2.3, 1.8],
     explodeDirection: [0, -1, 0],
-    explodeDistance: 0.9,
+    explodeDistance: 0.78,
   },
   {
     id: "peba-insert",
@@ -352,7 +352,7 @@ export const MATERIAL_COMPONENTS: MaterialComponent[] = [
     cameraTarget: [-0.2, -0.02, 0],
     cameraPosition: [0.2, -1.9, 1.6],
     explodeDirection: [0, -1, 0.05],
-    explodeDistance: 0.7,
+    explodeDistance: 0.6,
   },
   {
     id: "studs",
@@ -373,7 +373,7 @@ export const MATERIAL_COMPONENTS: MaterialComponent[] = [
     cameraTarget: [0.3, -0.1, 0],
     cameraPosition: [0.9, -2.4, -1.7],
     explodeDirection: [0, -1, 0],
-    explodeDistance: 1.2,
+    explodeDistance: 1.0,
   },
   {
     id: "cement",
@@ -394,7 +394,7 @@ export const MATERIAL_COMPONENTS: MaterialComponent[] = [
     cameraTarget: [0.1, 0.04, 0],
     cameraPosition: [0.6, 0.9, -2.2],
     explodeDirection: [0, -1, -0.02],
-    explodeDistance: 0.5,
+    explodeDistance: 0.45,
   },
 ];
 

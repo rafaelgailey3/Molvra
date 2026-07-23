@@ -6,7 +6,7 @@ import { getComponent, type MaterialComponent } from "@/data/materials";
 import { SCROLL_STAGES } from "@/data/scrollStages";
 import { useExperienceStore } from "@/store/experienceStore";
 import { cleatRuntime } from "@/lib/three/modelRegistry";
-import { INSOLE_GROUP_BASE } from "./useCleatController";
+import { EXPLODE_LIFT, INSOLE_GROUP_BASE } from "./useCleatController";
 
 /**
  * Angle-aware material labels, rendered as a DOM overlay outside the
@@ -92,6 +92,8 @@ export default function LabelOverlay() {
           comp.explodeDirection[1] * comp.explodeDistance * cleatRuntime.explode;
         _anchor.z +=
           comp.explodeDirection[2] * comp.explodeDistance * cleatRuntime.explode;
+        // match the controller's whole-assembly explode lift
+        _anchor.y += EXPLODE_LIFT * cleatRuntime.explode;
 
         // Facing: does this anchor point toward the camera?
         _outward.subVectors(_anchor, SHOE_CENTER).normalize();

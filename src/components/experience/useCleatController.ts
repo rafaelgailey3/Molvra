@@ -31,6 +31,14 @@ export const INSOLE_GROUP_BASE = new THREE.Vector3(0, 0.038, 0);
 const INSOLE_DISPLAY_POS = new THREE.Vector3(0, 0.58, 0.34);
 const HEEL_PIVOT = new THREE.Vector3(lengthX(0.11), 0.3, 0);
 
+/**
+ * Global vertical lift applied to every part while the build is exploded,
+ * so the downward-fanning chassis layers stay above the display pedestal
+ * instead of sinking through it. LabelOverlay applies the same lift to
+ * its anchors and ProductCamera raises its framing target to match.
+ */
+export const EXPLODE_LIFT = 1.0;
+
 const _target = new THREE.Vector3();
 
 const ramp = (p: number, from: number, to: number) =>
@@ -125,6 +133,8 @@ export function useCleatController(opts: {
         _target.y += comp.explodeDirection[1] * comp.explodeDistance * ex;
         _target.z += comp.explodeDirection[2] * comp.explodeDistance * ex;
       }
+      // Whole-assembly lift keeps every exploded layer above the pedestal
+      _target.y += EXPLODE_LIFT * sm.explode;
       mesh.position.copy(_target);
 
       // Molding deformation (concept visualization — pivot scaling only)

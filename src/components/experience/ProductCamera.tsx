@@ -12,6 +12,7 @@ import { SCROLL_STAGES } from "@/data/scrollStages";
 import { getComponent } from "@/data/materials";
 import { useExperienceStore } from "@/store/experienceStore";
 import { cleatRuntime } from "@/lib/three/modelRegistry";
+import { EXPLODE_LIFT } from "./useCleatController";
 import {
   cameraBus,
   releaseManualOrbit,
@@ -122,8 +123,10 @@ export default function ProductCamera() {
     const aspectComp = THREE.MathUtils.clamp(1.45 / camera.aspect, 1, 2.1);
     _sph.radius *= aspectComp;
     // Pull back while the build is exploded so the full vertical stack
-    // stays framed regardless of which stage the user triggered it from.
-    _sph.radius *= 1 + cleatRuntime.explode * 0.55;
+    // stays framed regardless of which stage the user triggered it from,
+    // and raise the framing target to follow the assembly's pedestal lift.
+    _sph.radius *= 1 + cleatRuntime.explode * 0.72;
+    _tgt.y += cleatRuntime.explode * (EXPLODE_LIFT * 0.55);
     _sph.theta += cameraBus.theta;
     _sph.phi = THREE.MathUtils.clamp(
       _sph.phi + cameraBus.phi,
